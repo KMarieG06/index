@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Sailboat vs Yacht Game</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+    }
+    body {
+      height: 100vh;
+      background: linear-gradient(to top, #ffd89b, #ef629f 70%);
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      position: relative;
+    }
+    /* Ocean */
+    .ocean {
+      position: absolute;
+      bottom: 0;
+      width: 100vw;
+      height: 200px;
+      background: #0077be;
+      overflow: hidden;
+      z-index: 0;
+    }
+    .wave {
+      position: absolute;
+      bottom: 0;
+      width: 200%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.5) 20%, transparent 21%),
+                  radial-gradient(circle at 25% 50%, rgba(255,255,255,0.3) 15%, transparent 16%);
+      background-size: 40px 20px;
+      animation: waveAnim 6s linear infinite;
+      opacity: 0.3;
+    }
+    @keyframes waveAnim {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-25%); }
+    }
+    /* Floating effect */
+    .float {
+      animation: float 3s ease-in-out infinite;
+      position: absolute;
+      z-index: 2;
+    }
+    @keyframes float {
+      0%   { transform: translateY(0px) rotate(0.3deg); }
+      50%  { transform: translateY(-4px) rotate(-0.3deg); }
+      100% { transform: translateY(0px) rotate(0.3deg); }
+    }
+    /* --- Yacht --- */
+    .yacht {
+      bottom: 100px;
+      left: 55%;
+      transform: translateX(-160px);
+      width: 300px;
+      height: 130px;
+      cursor: pointer;
+      transition: filter 0.2s;
+      z-index: 2;
+    }
+    .yacht.inactive {
+      pointer-events: none;
+      filter: grayscale(0.5) brightness(0.8);
+    }
+    .hull {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 50px;
+      background: #1c3f5d;
+      clip-path: polygon(0 0, 10% 100%, 90% 100%, 100% 0);
+    }
+    .stripe {
+      position: absolute;
+      bottom: 12px;
+      left: 0;
+      width: 100%;
+      height: 10px;
+      background: #b4d3ec;
+    }
+    .cabin {
+      position: absolute;
+      bottom: 45px;
+      left: 40px;
+      width: 220px;
+      height: 45px;
+      background: #ffffff;
+      clip-path: polygon(0 100%, 10% 0, 90% 0, 100% 100%);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    .roof {
+      position: absolute;
+      bottom: 85px;
+      left: 100px;
+      width: 100px;
+      height: 25px;
+      background: #a8d6f1;
+      border-radius: 0 0 10px 10px;
+    }
+    .windows {
+      position: absolute;
+      bottom: 15px;
+      left: 60px;
+      display: flex;
+      gap: 10px;
+      z-index: 3;
+    }
+    .window {
+      width: 15px;
+      height: 15px;
+      background: #3399ff;
+      border-radius: 50%;
+      box-shadow: inset -1px -1px 2px rgba(0,0,0,0.2);
+    }
+    /* --- Sailboat --- */
+    .sailboat {
+      bottom: 110px;
+      left: 15%;
+      width: 180px;
+      height: 230px;
+      cursor: pointer;
+      transition: filter 0.2s;
+      z-index: 2;
+    }
+    .sailboat.inactive {
+      pointer-events: none;
+      filter: grayscale(0.5) brightness(0.8);
+    }
+    /* Sailboat hull */
+    .sail-hull {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 45px;
+      background: #b87333;
+      clip-path: ellipse(95% 100% at 50% 100%);
+      border-top: 10px solid #ffffff;
+      box-shadow: inset 0 5px 10px rgba(0, 0, 0, 0.1);
+    }
+    /* Mast */
+    .mast {
+      position: absolute;
+      bottom: 45px;
+      left: 50%;
+      width: 6px;
+      height: 130px;
+      background: #888;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+    /* --- Realistic Sail [single triangle, wind-blown] --- */
+    .sail-svg {
+      position: absolute;
+      left: 50%;
+      bottom: 45px;
+      transform: translateX(-50%);
+      width: 110px;
+      height: 120px;
+      z-index: 1;
+      pointer-events: none;
+    }
+    /* Flag */
+    .flag {
+      position: absolute;
+      bottom: 175px;
+      left: 50%;
+      width: 30px;
+      height: 20px;
+      background: red;
+      clip-path: polygon(0 0, 100% 25%, 0 100%);
+      transform: translateX(-5px);
+      z-index: 3;
+    }
+    /* Sailboat Windows */
+    .sailboat-windows {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 10px;
+      z-index: 3;
+    }
+    .sailboat-window {
+      width: 14px;
+      height: 14px;
+      background: #3399ff;
+      border-radius: 50%;
+      box-shadow: inset -1px -1px 2px rgba(0,0,0,0.3);
+    }
+    .sail-left, .sail-right {
+      display: none !important;
+    }
+    /* Sunset gradient finish line */
+    .sunset {
+      position: absolute;
+      top: 0;
+      right: -20vw;
+      width: 25vw;
+      height: 100vh;
+      background: radial-gradient(circle at 40% 80%, #ffedbc 0%, #ff9a9e 40%, #fad0c4 70%, #fbc2eb 100%);
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.85;
+    }
+    /* Semi-circular text styles */
+    .semicircle-text {
+      position: absolute;
+      top: 2vh;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100vw;
+      max-width: 1200px;
+      height: 220px;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      text-align: center;
+    }
+    .semicircle-text svg {
+      width: 1100px;
+      min-width: 340px;
+      height: 220px;
+      display: block;
+      margin: 0 auto;
+      overflow: visible;
+    }
+    .semicircle-label {
+      fill: #fff;
+      font-size: 2.1rem;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: 700;
+      text-shadow: 0 2px 10px #ef629f99;
+      letter-spacing: 2px;
+      text-anchor: middle;
+      dominant-baseline: middle;
+    }
+    @media (max-width: 700px) {
+      .semicircle-text svg {
+        width: 96vw;
+        height: 90px;
+      }
+      .semicircle-label {
+        font-size: 1.1rem;
+      }
+    }
+    /* Countdown */
+    .countdown {
+      position: absolute;
+      top: 17vh;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 3rem;
+      color: #fff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: bold;
+      text-shadow: 0 3px 18px #ef629f99;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 0.5s;
+      text-align: center;
+    }
+    .countdown.visible {
+      opacity: 1;
+    }
+    /* Result message */
+    .result-message {
+      position: absolute;
+      top: 20vh;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 2.5rem;
+      color: #fff;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: bold;
+      text-shadow: 0 4px 14px #ef629f99;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.6s;
+      text-align: center;
+    }
+    .result-message.visible {
+      opacity: 1;
+    }
+    /* Restart button */
+    .restart-btn {
+      position: absolute;
+      top: 60vh;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      background: linear-gradient(90deg, #fbc2eb, #ff9a9e);
+      color: #fff;
+      border: none;
+      border-radius: 30px;
+      padding: 18px 44px;
+      font-size: 1.5rem;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      font-weight: bold;
+      box-shadow: 0 4px 18px #ef629f44;
+      cursor: pointer;
+      transition: background 0.3s, transform 0.2s;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .restart-btn.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) scale(1.06);
+    }
+    @media (max-width: 700px) {
+      .semicircle-text {
+        height: 90px;
+      }
+      .result-message {
+        font-size: 1.6rem;
+      }
+      .restart-btn {
+        font-size: 1.2rem;
+        padding: 12px 30px;
+      }
+      .countdown {
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sunset Finish Line -->
+  <div class="sunset"></div>
+  <!-- Ocean -->
+  <div class="ocean">
+    <div class="wave"></div>
+  </div>
+  <!-- Yacht -->
+  <div class="yacht float" id="yacht">
+    <div class="roof"></div>
+    <div class="cabin"></div>
+    <div class="hull">
+      <div class="stripe"></div>
+    </div>
+    <div class="windows">
+      <div class="window"></div>
+      <div class="window"></div>
+      <div class="window"></div>
+      <div class="window"></div>
+    </div>
+  </div>
+  <!-- Sailboat -->
+  <div class="sailboat float" id="sailboat">
+    <!-- Single wind-blown sail -->
+    <svg class="sail-svg" viewBox="0 0 110 120">
+      <defs>
+        <linearGradient id="sailGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#fff"/>
+          <stop offset="80%" stop-color="#e6eaf2"/>
+          <stop offset="100%" stop-color="#c5cce2"/>
+        </linearGradient>
+      </defs>
+      <path d="M10,110 Q44,30 100,10 L60,110 Z" fill="url(#sailGrad)" stroke="#e0e0e0" stroke-width="2"/>
+      <ellipse cx="60" cy="110" rx="38" ry="10" fill="#b8b8b8" opacity="0.11"/>
+    </svg>
+    <div class="mast"></div>
+    <div class="flag"></div>
+    <div class="sail-hull"></div>
+    <div class="sailboat-windows">
+      <div class="sailboat-window"></div>
+      <div class="sailboat-window"></div>
+      <div class="sailboat-window"></div>
+    </div>
+  </div>
+  <!-- Semicircle Text -->
+  <div class="semicircle-text" id="semicircle-text">
+    <svg viewBox="0 0 1100 220">
+      <path id="arc1" d="M 50 180 A 500 90 0 0 1 1050 180" fill="none"/>
+      <text>
+        <textPath href="#arc1" startOffset="50%" text-anchor="middle" class="semicircle-label" id="semicircle-label">
+          Would you rather have a Sailboat or a Yatch?
+        </textPath>
+      </text>
+    </svg>
+  </div>
+  <!-- Countdown -->
+  <div class="countdown" id="countdown"></div>
+  <!-- Result Message -->
+  <div class="result-message" id="result-message"></div>
+  <!-- Restart Button -->
+  <button class="restart-btn" id="restart-btn">Restart</button>
+  <script>
+    let chosenBoat = null;
+    let gamePhase = "choose";
+    let tapCount = 0;
+    let boatPositions = { yacht: 0, sailboat: 0 };
+    let raceTimer = null;
+    let aiSpeed = 0;
+    let youSpeed = 0;
+    let winner = null;
+    // HTML elements
+    const semicircleText = document.getElementById('semicircle-text');
+    const semicircleLabel = document.getElementById('semicircle-label');
+    const yachtDiv = document.getElementById('yacht');
+    const sailboatDiv = document.getElementById('sailboat');
+    const countdownDiv = document.getElementById('countdown');
+    const resultMessageDiv = document.getElementById('result-message');
+    const restartBtn = document.getElementById('restart-btn');
+    // --- Layout ---
+    function getStartYachtLeft() {
+      return window.innerWidth * 0.55 - 160;
+    }
+    function getStartSailboatLeft() {
+      return window.innerWidth * 0.15;
+    }
+    function getFinishLine() {
+      return window.innerWidth * 0.85;
+    }
+    function setBoatPositions(yachtPos, sailboatPos) {
+      yachtDiv.style.left = `${yachtPos}px`;
+      sailboatDiv.style.left = `${sailboatPos}px`;
+    }
+    function hideSemicircleText() {
+      semicircleText.style.opacity = 0;
+      semicircleText.style.transition = 'opacity 1.2s';
+    }
+    function showSemicircleText(msg) {
+      semicircleLabel.textContent = msg;
+      semicircleText.style.opacity = 1;
+      semicircleText.style.transition = 'opacity 1.2s';
+      // Center the text in the arc by adjusting startOffset
+      const textPath = semicircleText.querySelector('textPath');
+      if (textPath) {
+        textPath.setAttribute('startOffset', '50%');
+      }
+    }
+    function showCountdown(num) {
+      countdownDiv.textContent = num;
+      countdownDiv.classList.add('visible');
+    }
+    function hideCountdown() {
+      countdownDiv.classList.remove('visible');
+    }
+    function showResult(msg) {
+      resultMessageDiv.textContent = msg;
+      resultMessageDiv.classList.add('visible');
+    }
+    function hideResult() {
+      resultMessageDiv.classList.remove('visible');
+    }
+    function enableRestartBtn() {
+      restartBtn.classList.add('visible');
+    }
+    function disableRestartBtn() {
+      restartBtn.classList.remove('visible');
+    }
+    function setBoatsActive(activeBoat) {
+      if (activeBoat === "yacht") {
+        yachtDiv.classList.remove("inactive");
+        sailboatDiv.classList.add("inactive");
+      } else {
+        sailboatDiv.classList.remove("inactive");
+        yachtDiv.classList.add("inactive");
+      }
+    }
+    function setBoatsInactive() {
+      yachtDiv.classList.add("inactive");
+      sailboatDiv.classList.add("inactive");
+    }
+    function resetBoatsStyle() {
+      yachtDiv.classList.remove("inactive");
+      sailboatDiv.classList.remove("inactive");
+    }
+    function resetGameVars() {
+      tapCount = 0;
+      boatPositions.yacht = getStartYachtLeft();
+      boatPositions.sailboat = getStartSailboatLeft();
+      chosenBoat = null;
+      winner = null;
+      aiSpeed = 0;
+      youSpeed = 0;
+    }
+    function startCountdown(callback) {
+      let count = 3;
+      showCountdown(count);
+      showSemicircleText("Tap to Win");
+      semicircleText.style.opacity = 1;
+      const interval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          showCountdown(count);
+        } else if (count === 0) {
+          showCountdown("Go!");
+        } else {
+          clearInterval(interval);
+          hideCountdown();
+          hideSemicircleText();
+          callback();
+        }
+      }, 800);
+    }
+    function startRace() {
+      setBoatPositions(getStartYachtLeft(), getStartSailboatLeft());
+      setBoatsActive(chosenBoat);
+      // AI speed: even slower now for easier win
+      aiSpeed = 0.13 + Math.random() * 0.07;
+      youSpeed = 0;
+      tapCount = 0;
+      gamePhase = "racing";
+      let lastTime = performance.now();
+      function raceStep(now) {
+        if (gamePhase !== "racing") return;
+        const dt = now - lastTime;
+        lastTime = now;
+        let aiBoat = chosenBoat === "yacht" ? "sailboat" : "yacht";
+        boatPositions[aiBoat] += aiSpeed * dt;
+        if (chosenBoat && youSpeed > 0) {
+          boatPositions[chosenBoat] += youSpeed;
+          youSpeed = 0;
+        }
+        setBoatPositions(boatPositions.yacht, boatPositions.sailboat);
+        if (boatPositions[chosenBoat] >= getFinishLine() || boatPositions[aiBoat] >= getFinishLine()) {
+          gamePhase = "result";
+          setBoatsInactive();
+          setBoatPositions(
+            Math.min(boatPositions.yacht, getFinishLine() + 60),
+            Math.min(boatPositions.sailboat, getFinishLine() + 60)
+          );
+          setTimeout(() => {
+            if (boatPositions[chosenBoat] >= getFinishLine() && boatPositions[aiBoat] < getFinishLine()) {
+              winner = chosenBoat;
+              showResult("You Won!");
+            } else {
+              winner = aiBoat;
+              if (chosenBoat === "yacht") {
+                showResult("I would have chosen the Sail Boat");
+              } else {
+                showResult("I would have chosen the Yatch");
+              }
+            }
+            enableRestartBtn();
+          }, 800);
+          return;
+        }
+        raceTimer = requestAnimationFrame(raceStep);
+      }
+      raceTimer = requestAnimationFrame(raceStep);
+    }
+    function boatTapHandler(e) {
+      if (gamePhase !== "racing") return;
+      if (e.currentTarget.id !== chosenBoat) return;
+      tapCount++;
+      youSpeed += 14 + Math.random() * 12;
+    }
+    yachtDiv.addEventListener("click", () => {
+      if (gamePhase !== "choose") return;
+      chosenBoat = "yacht";
+      yachtDiv.classList.add("active");
+      sailboatDiv.classList.remove("active");
+      setBoatsInactive();
+      hideSemicircleText();
+      setTimeout(() => {
+        showSemicircleText("Tap to Win");
+        startCountdown(startRace);
+      }, 1100);
+    });
+    sailboatDiv.addEventListener("click", () => {
+      if (gamePhase !== "choose") return;
+      chosenBoat = "sailboat";
+      sailboatDiv.classList.add("active");
+      yachtDiv.classList.remove("active");
+      setBoatsInactive();
+      hideSemicircleText();
+      setTimeout(() => {
+        showSemicircleText("Tap to Win");
+        startCountdown(startRace);
+      }, 1100);
+    });
+    yachtDiv.addEventListener("pointerdown", boatTapHandler);
+    sailboatDiv.addEventListener("pointerdown", boatTapHandler);
+    restartBtn.addEventListener("click", () => {
+      disableRestartBtn();
+      hideResult();
+      resetGameVars();
+      resetBoatsStyle();
+      setBoatPositions(getStartYachtLeft(), getStartSailboatLeft());
+      showSemicircleText("Would you rather have a Sailboat or a Yatch?");
+      gamePhase = "choose";
+    });
+    function initGame() {
+      resetGameVars();
+      setBoatPositions(getStartYachtLeft(), getStartSailboatLeft());
+      showSemicircleText("Would you rather have a Sailboat or a Yatch?");
+      hideCountdown();
+      hideResult();
+      disableRestartBtn();
+      resetBoatsStyle();
+      gamePhase = "choose";
+    }
+    window.addEventListener("resize", () => {
+      boatPositions.yacht = getStartYachtLeft();
+      boatPositions.sailboat = getStartSailboatLeft();
+      setBoatPositions(boatPositions.yacht, boatPositions.sailboat);
+    });
+    window.onload = initGame;
+  </script>
+</body>
+</html>
